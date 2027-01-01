@@ -10,15 +10,24 @@ PENDING: dict[str, dict] = {}
 
 
 def build_context(pending: dict) -> str:
-    items = "; ".join(
-        item.model_dump_json(exclude={"amount"}) for item in pending["missing"]
-    )
-    return (
-        f"These expenses are still waiting for an amount: {items}. "
+    parts = []
+    if pending["missing"]:
+        items = "; ".join(
+            item.model_dump_json(exclude={"amount"}) for item in pending["missing"]
+        )
+        parts.append(f"These expenses are still waiting for an amount: {items}.")
+    if pending["unclear"]:
+        parts.append(
+            f"This earlier message was unclear and nothing was saved from it: {pending['unclear']}. "
+            "If the new message completes it, combine both and set answers_unclear to true."
+        )
+    parts.append(
         f"You asked: {pending['question']} "
-        "If the new message answers this, return only these expenses, with amounts. "
-        "If it is about something else, return only the new expenses."
+        "If the new message is about something else, return only the new expenses. "
+        "If the user wants to cancel what is waiting, set cancel_pending to true "
+        "and do not return it."
     )
+    return " ".join(parts)
 
 
 def handle_message(user_input: UserInput) -> str:
@@ -30,10 +39,27 @@ def handle_message(user_input: UserInput) -> str:
     except LLMError as e:
         return str(e)
 
+    cancelled = []
+    if pending and result.cancel_pending:
+        cancelled = [f"Cancelled: {item.category}" for item in pending["missing"]]
+        if pending["unclear"]:
+            cancelled.append(f"Cancelled: {pending['unclear']}")
+        PENDING.pop(user_input.technician_id, None)
+        pending = None
+
     if not result.expenses:
-        if pending:
+        if cancelled:
+            return "\n".join(cancelled)
+        if pending and pending["missing"]:
             names = ", ".join(item.category for item in pending["missing"])
             return f"Nothing was saved. I still need the amount for: {names}."
+        # Remember the message so the answer to the question can complete it
+        if result.question and user_input.text:
+            PENDING[user_input.technician_id] = {
+                "missing": [],
+                "question": result.question,
+                "unclear": user_input.text,
+            }
         return "Nothing was saved. " + (result.question or "No expenses found.")
 
     message_id = str(uuid4())
@@ -62,25 +88,31 @@ def handle_message(user_input: UserInput) -> str:
         except StorageError as e:
             return str(e)
 
-    # Old pending expenses that the new message did not mention
-    dropped = []
+    # Keep old pending expenses that the new message did not mention
+    question = result.question if missing else None
     if pending:
         returned = {item.category for item in result.expenses}
-        dropped = [item for item in pending["missing"] if item.category not in returned]
+        kept = [item for item in pending["missing"] if item.category not in returned]
+        if kept:
+            missing += kept
+            question = question or pending["question"]
 
-    if missing:
-        PENDING[user_input.technician_id] = {"missing": missing, "question": result.question}
+    unclear = None
+    if pending and pending["unclear"] and not result.answers_unclear:
+        unclear = pending["unclear"]
+        question = question or pending["question"]
+
+    if missing or unclear:
+        PENDING[user_input.technician_id] = {"missing": missing, "question": question, "unclear": unclear}
     else:
         PENDING.pop(user_input.technician_id, None)
 
-    lines = [f"Saved: {item.category} {item.amount:g} EGP" for item in complete]
+    lines = cancelled + [f"Saved: {item.category} {item.amount:g} EGP" for item in complete]
     lines += [f"NOT saved (amount missing): {item.category}" for item in missing]
-    lines += [
-        f"NOT saved: {item.category}. Send it again with its amount."
-        for item in dropped
-    ]
+    if unclear:
+        lines.append(f"Still waiting: {unclear}")
 
-    if missing:
-        lines.append(result.question or "How much did you pay?")
+    if missing or unclear:
+        lines.append(question or "How much did you pay?")
 
     return "\n".join(lines)

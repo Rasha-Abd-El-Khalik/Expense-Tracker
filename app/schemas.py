@@ -20,6 +20,8 @@ class SavedExpense(BaseModel):
 class ExtractionResult(BaseModel):
     expenses: list[ExtractedExpense]
     question: str | None = Field(description="Question in Egyptian Arabic if anything is unclear.")
+    answers_unclear: bool = Field(description="True only if the new message completes the earlier unclear message given in the context.")
+    cancel_pending: bool = Field(description="True only if the user asks to cancel or forget the expenses waiting for an amount.")
 
 class UserInput(BaseModel):
     technician_id: str=Field(..., description="Unique identifier for the technician." ,min_length=1)

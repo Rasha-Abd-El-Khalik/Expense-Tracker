@@ -12,6 +12,8 @@ SYSTEM_PROMPT = "\n".join([
     "Extract expenses from the technician's text and receipt images.",
     "One message may contain several expenses.",
     "Never guess an amount. If it is missing or unclear, return null.",
+    "If an expense is mentioned without an amount, still return it with amount null.",
+    "If an amount has no clear type, do not return it. Ask what it was for.",
     "If something is missing, ask one short question in Egyptian Arabic.",
 ])
 
