@@ -7,7 +7,7 @@ A chat app that records technician expenses. Write a message in Arabic or attach
 - Extracts several expenses from one message, from text or PNG/JPEG receipts.
 - Categories: `fuel`, `parking`, `spare_parts`, `meals`, `other`.
 - Never saves an expense without an amount. It keeps it pending and asks again until you send the amount or cancel.
-- Cancels pending expenses when you ask, for example `الغي` or `لا خلاص`.
+- Cancels pending expenses when you ask.
 - Retries temporary AI service errors.
 - Shows the saved expenses and their total.
 
