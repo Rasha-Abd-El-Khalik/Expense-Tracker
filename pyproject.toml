@@ -1,0 +1,26 @@
+[project]
+name = "expense-tracker"
+version = "0.1.0"
+description = "Chat app that records technician expenses"
+readme = "README.md"
+authors = [
+    { name = "Rasha Abdel Khalik", email = "rashaabdelkhalik748@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.170.9",
+    "google-genai>=3.12.0",
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.5",
+    "python-multipart>=0.0.37",
+    "streamlit>=1.69.0",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+expense-tracker = "expense_tracker:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
