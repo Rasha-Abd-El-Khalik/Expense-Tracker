@@ -67,17 +67,28 @@ A sample receipt is available in `tests/test_receipt.png`.
 ## Project structure
 
 ```text
-app/
-  api.py        FastAPI endpoints
-  service.py    Message handling and pending expenses
-  llm.py        Gemini extraction
-  schemas.py    Data models
-  storage.py    CSV read and write
-  config.py     Settings
-ui/
-  streamlit_app.py
-tests/
-  test_receipt.png
+Expense-Tracker/
+├── app/
+│   ├── __init__.py
+│   ├── api.py            FastAPI endpoints
+│   ├── config.py         Settings
+│   ├── llm.py            Gemini extraction
+│   ├── schemas.py        Data models
+│   ├── service.py        Message handling and pending expenses
+│   └── storage.py        CSV read and write
+├── src/
+│   └── expense_tracker/
+│       └── __init__.py   Default uv entry point (not used by the app)
+├── tests/
+│   └── test_receipt.png  Sample receipt
+├── ui/
+│   └── streamlit_app.py  Chat and saved expenses pages
+├── .env.example
+├── .gitignore
+├── .python-version
+├── pyproject.toml
+├── README.md
+└── uv.lock
 ```
 
 Expenses are saved to `data/expenses.csv`.
